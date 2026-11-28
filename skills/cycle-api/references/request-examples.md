@@ -60,10 +60,10 @@ S.headers["X-API-Key"] = "YOUR_KEY"
 
 
 def call(method, path, **kw):
-    """One request; waits and retries on a rate limit, stops on the monthly cap.
+    """One request; waits and retries on a rate limit, stops on a used-up month.
 
-    Both come back as 429 with Retry-After. The monthly cap waits until the 1st of next month
-    (a JSON body with quotaMonthly); a rate limit waits seconds.
+    A rate limit (the second, the minute, the day) is 429 with Retry-After and is waited out.
+    A used-up month (the allowance, the spending limit) is 402: raise_for_status stops there.
     """
     for attempt in range(5):
         r = S.request(method, API + path, timeout=60, **kw)
@@ -146,7 +146,7 @@ async function call(method, path, { params, body } = {}) {
       if (!res.ok) throw new Error(`${res.status}: ${await res.text()}`);
       return res;
     }
-    // Rate limit and monthly cap are both 429 + Retry-After; the cap waits until next month.
+    // 429 + Retry-After is a rate limit (second, minute, day); a used-up month is 402 and throws above.
     const wait = Number(res.headers.get("Retry-After") ?? 1);
     if (wait > 60) throw new Error(`Monthly cap or long block (${wait}s): ${await res.text()}`);
     await new Promise(r => setTimeout(r, wait * 1000 * (1 + attempt)));
@@ -204,7 +204,7 @@ async Task<HttpResponseMessage> Send(Func<HttpRequestMessage> make)
             res.EnsureSuccessStatusCode();
             return res;
         }
-        // Rate limit and monthly cap are both 429 + Retry-After; the cap waits until next month.
+        // 429 + Retry-After is a rate limit (second, minute, day); a used-up month is 402 and throws above.
         var wait = res.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(1);
         if (wait > TimeSpan.FromSeconds(60))
             throw new InvalidOperationException($"Monthly cap or long block ({wait}): " + await res.Content.ReadAsStringAsync());

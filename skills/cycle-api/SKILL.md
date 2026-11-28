@@ -96,7 +96,7 @@ billed by the tokens of calls by API key and MCP, stream updates included (the a
 record (the invoice comes from Link; payment method, invoices and cancellation in Stripe's customer portal from the
 API page). The Member plan is billed the same way at half the price (0.875 EUR per 1,000 tokens). A Pay as you go or Member account has a monthly spending limit it
 sets itself on the API page of the app (50 EUR a month unless changed): at 100 % every call by key or MCP,
-stream updates included, is refused with `429` and "Your spending limit for this month is reached. Raise it
+stream updates included, is refused with `402` and "Your spending limit for this month is reached. Raise it
 on the API page, or wait until the 1st." (`Retry-After` = seconds to the 1st; a refused call costs nothing);
 from 80 % every answer carries `X-CyclesIQ-Spending: 82% of 50 EUR`. `GET /api/me/limits` and `my_limits`
 show it under `spending` (`limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `percent`, `notice`,
@@ -125,7 +125,8 @@ hard-coding them.
 | `401` | No valid key or sign-in | Check the header; sign up if you have no account |
 | `403` with a message | The route or feature is not part of your plan (a market id or the symbol search without `MarketDataAccess`, raw bars, another user's dataset, streams) | Retrying does not help; the message says what to do |
 | `404` | `datasetid` names no dataset of yours, or the window is empty | Check `GET /api/datasets` |
-| `429` with `Retry-After` | A limit: the speed, the day, or the allowance of the month or the trial; the body names the plan, the limit and `upgradeUrl` | Wait the given seconds; a long `Retry-After` means the allowance, not a burst |
+| `429` with `Retry-After` | A limit of the speed or the day; the body names the plan, the limit and `upgradeUrl` | Wait the given seconds, then call again |
+| `402` with `Retry-After` | The month is used up: the allowance of the month or the trial, or the monthly spending limit; the body names the plan, the limit and `upgradeUrl` | Do not retry: `Retry-After` is the time to the reset (the 1st); tell the user, `my_limits` / `GET /api/me/limits` shows the state |
 
 ---
 
@@ -382,7 +383,7 @@ from each. Full detail: `references/phase-guide.md`.
 | Body and `?datasetid=` in the same call | Refused with 400; send one or the other |
 | Retrying a `403` | It will not pass; the route or feature is outside your plan |
 | Bursts of calls get `429` | Honour `Retry-After`; Free allows 20 calls a minute, the trial and Pay as you go 300 |
-| `429` with "Your spending limit for this month is reached" | Pay as you go only: the account's own monthly limit is used up. Raise it on the API page of the app, or wait until the 1st (`Retry-After`); `my_limits` shows `spending` |
+| `402` with "Your spending limit for this month is reached" | Pay as you go and Member only: the account's own monthly limit is used up. Raise it on the API page of the app, or wait until the 1st (`Retry-After`); `my_limits` shows `spending` |
 | A stored series gives a different result than last week | It grew. Pin the window with `from`/`to` or read `X-Dataset-First`/`X-Dataset-Last` |
 | Giving the day after the last day you want as `to` | `to` is included: give the last day itself. The day after would add that day's bars too |
 

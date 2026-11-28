@@ -444,7 +444,8 @@ For a one-off upload without live updates use `PUT /api/datasets/{name}` instead
 | `401` | No valid key or sign-in |
 | `403` + message | Route or feature not in your plan; retrying does not help |
 | `404` | Dataset not found or empty window |
-| `429` + `Retry-After` | A limit of the plan: the speed, the day, or the allowance of the month or the trial. JSON body with `message`, `tier`, `plan`, `limit`, `upgradeUrl`; `Retry-After` = seconds until the counter allows calls again |
+| `429` + `Retry-After` | A limit of the plan: the speed or the day. JSON body with `message`, `tier`, `plan`, `limit`, `upgradeUrl`; `Retry-After` = seconds until the counter allows calls again |
+| `402` + `Retry-After` | The month is used up: the allowance of the month or the trial, or the monthly spending limit. Same JSON body; `Retry-After` = seconds until the reset. Retrying does not help before then |
 
 ---
 
