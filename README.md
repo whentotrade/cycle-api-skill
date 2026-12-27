@@ -34,7 +34,7 @@ Or for a team, in `.claude/settings.json`:
 Every call needs a Cycles IQ account. Sign up free at app.cyclesiq.com: a new account starts with a
 30-day trial and then continues on the Free plan, which covers every analysis route with your own data
 and 3 stored datasets. Confirm your e-mail address, create a key on the API page of the app (FSC
-members: app.cycles.org) and send it in the `X-API-Key` header.
+members connect their membership on the same page) and send it in the `X-API-Key` header.
 
 ## MCP
 

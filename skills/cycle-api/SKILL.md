@@ -26,7 +26,7 @@ Auth: your key in the `X-API-Key` header on every request (`Authorization: Beare
 `?api_key=` in the query also works but ends up in logs). Every call needs an account: there is no
 access without one.
 Key: sign up free at app.cyclesiq.com (a new account starts with a 30-day trial), confirm your e-mail
-address and create the key on its API page (FSC members: app.cycles.org). The full key is shown once.
+address and create the key on its API page (FSC members connect their membership on the same page). The full key is shown once.
 Live schema (authoritative for types and fields):
 https://api.cyclesiq.com/specs/index.html?url=/apidocs/v1/swagger.json
 Human documentation: https://marketzeitgeist.com/docs. Skill checked against the live API on 2026-09-30.
@@ -91,7 +91,7 @@ Every successful answer outside `/api/me/*` names the call's value in tokens in 
 `X-CyclesIQ-Tokens`: the rating of its route plus one token for every 1,000 data points it works on or
 part of them; ten stream updates are one token. `GET /api/me/limits` adds them up (`tokensToday`, `tokensMonth`,
 `tokensMonthByChannel`). The plan limits calls; the tokens are the value of the usage: Pay as you go is
-billed by the tokens of calls by API key and MCP, stream updates included (the app's own calls are not billed), at
+billed by the tokens of calls by API key and MCP, stream updates included (the app's own calls too, from 27 December 2026), at
 1.75 EUR per 1,000 tokens plus VAT where it applies, billed monthly through Stripe with Link as the merchant of
 record (the invoice comes from Link; payment method, invoices and cancellation in Stripe's customer portal from the
 API page). The Member plan is billed the same way at half the price (0.875 EUR per 1,000 tokens). A Pay as you go or Member account has a monthly spending limit it
@@ -106,10 +106,18 @@ show it under `spending` (`limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `p
 |---|---|---|---|---|---|---|
 | 30-day trial | every new account, 30 days from sign-up or until its 5,000 calls or its 20,000 tokens of the app's own calls are used, whichever comes first | 300 | – | 5,000 calls in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
 | Free | after the trial | 20 | 200 | 1,000 a month | 3 | none |
-| FSC member | FSC members, from the FSC page | 60 | 500 | 2,000 a month | 3 | by membership |
+| FSC Basic | FSC members with a Standard membership, connected on the API page of the app | 60 | 500 | 22,200 tokens a month, one pool for the app, API keys and MCP | 10 | none |
+| FSC Pro | FSC members with an Analyst Pro or Masters Working Group membership, connected on the API page of the app | 60 | 2,000 | 78,000 tokens a month, one pool for the app, API keys and MCP | 50 | 3 |
 | Pay as you go | a Cycles IQ account; booked on the API page of the app (app.cyclesiq.com, Account > API) | 300 | 20,000 (safety cap) | none; billed per token, capped by your own spending limit (default 50 EUR a month) | 50 | 50 |
 | Member | members of the Cycles IQ Membership and the Cycles IQ Pro Membership, set on the account when they join | 600 | 50,000 (safety cap) | none; billed per token at half the price, capped by your own spending limit | 100 | 75 |
 | Scale | by agreement | 1,500 | 100,000 (safety cap) | none | 500 | 100 |
+
+FSC Basic and FSC Pro (from 1 January 2027; until then one plan "FSC member": 60 a minute, 500 a day, 2,000 calls a
+month, 3 datasets) limit the tokens of the month, not the calls: the app's own calls, the calls by API key and the MCP
+draw on one allowance, which starts again on the 1st, 00:00 UTC. `GET /api/me/limits` and `my_limits` show it under
+`tokenAllowance` (`plan`, `tokens`, `used`, `usedByChannel`, `left`, `resetsAt`, `paused`). A used-up allowance answers
+`402` with `Retry-After` until the new month; with Pay as you go booked on the same account the allowance stays included
+and only the tokens above it are billed. Stored datasets on these plans hold up to 5,000 bars each.
 
 Every analysis option is open to every plan: `dominantPeakFinder` and `CycleSpectrumPeakFinder` since 5 November 2026,
 `useStability` since 8 October 2026. Market data is part of no plan: the symbol search, the analyses of markets by id and the raw

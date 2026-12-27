@@ -368,13 +368,13 @@ Your own stored series, for use with `?datasetid=`.
 - `GET /api/datasets` answer (`DatasetList`): `tier`, `storedWithKey`, `maxDatasets`,
   `maxBarsPerDataset`, `datasets`. Each dataset (`DatasetInfo`): `name`, `type`, `storedWithKey`,
   `bars`, `firstBar`, `lastBar`, `lastUpdate`, `isPrivate`.
-- The quota (`maxDatasets`) counts datasets stored with a key: Free and FSC member 3, the trial and Pay as you go 50, Scale 500.
+- The quota (`maxDatasets`) counts datasets stored with a key: Free 3, FSC Basic 10, FSC Pro, the trial and Pay as you go 50, Scale 500.
 
 ---
 
 ## 14. Limits and usage
 
-- **GET** `/api/me/limits` → `tier`, `plan` (30-day trial, Free, FSC member, Pay as you go, Member, Scale),
+- **GET** `/api/me/limits` → `tier`, `plan` (30-day trial, Free, FSC Basic, FSC Pro, Pay as you go, Member, Scale),
   `limits` (`perMinute`, `perDay`, `usedToday`, `allowance`, `allowanceCalls`, `allowanceUsed`,
   `allowanceResetsAt`, `pro`, `datasets`, `barsPerDataset`, `streams`, `uploads`, `counting`), and per
   endpoint group `included` (false = not in your plan: streams, uploads), `reason`, and your calls
@@ -405,7 +405,7 @@ other hosts of the API still accept pushes for now; their answers say where to s
 the route answers `410` with the address.
 
 Pushes live bars into a stream dataset. Only for plans with streams (the trial 3, Pay as you go 50,
-Scale 100; FSC members by their membership); others get `403`. A stream is a dataset you keep appending to; analyse it with `?datasetid=<streamid>`.
+Scale 100; FSC Pro 3, FSC Basic none); others get `403`. A stream is a dataset you keep appending to; analyse it with `?datasetid=<streamid>`.
 
 ```json
 {
