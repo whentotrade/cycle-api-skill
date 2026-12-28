@@ -117,7 +117,9 @@ month, 3 datasets) limit the tokens of the month, not the calls: the app's own c
 draw on one allowance, which starts again on the 1st, 00:00 UTC. `GET /api/me/limits` and `my_limits` show it under
 `tokenAllowance` (`plan`, `tokens`, `used`, `usedByChannel`, `left`, `resetsAt`, `paused`). A used-up allowance answers
 `402` with `Retry-After` until the new month; with Pay as you go booked on the same account the allowance stays included
-and only the tokens above it are billed. Stored datasets on these plans hold up to 5,000 bars each.
+and only the tokens above it are billed. Stored datasets on these plans hold up to 5,000 bars each. Both levels
+include the PRO features (`limits.pro` is true): the older `CycleComposite` routes and the chart picture of your
+own datasets, up to 5 pictures a day.
 
 Every analysis option is open to every plan: `dominantPeakFinder` and `CycleSpectrumPeakFinder` since 5 November 2026,
 `useStability` since 8 October 2026. Market data is part of no plan: the symbol search, the analyses of markets by id and the raw
