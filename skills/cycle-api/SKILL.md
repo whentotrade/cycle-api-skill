@@ -25,7 +25,7 @@ Base URL: `https://api.cyclesiq.com` (the older `api.marketzeitgeist.com` still 
 Auth: your key in the `X-API-Key` header on every request (`Authorization: Bearer <key>` works too;
 `?api_key=` in the query also works but ends up in logs). Every call needs an account: there is no
 access without one.
-Key: sign up free at app.cyclesiq.com (a new account starts with a 30-day trial), confirm your e-mail
+Key: sign up free at app.cyclesiq.com (a new account starts with a 14-day trial), confirm your e-mail
 address and create the key on its API page (FSC members connect their membership on the same page). The full key is shown once.
 Live schema (authoritative for types and fields):
 https://api.cyclesiq.com/specs/index.html?url=/apidocs/v1/swagger.json
@@ -104,7 +104,7 @@ show it under `spending` (`limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `p
 
 | Plan | Who | Per minute | Per day | Allowance | Stored datasets | Live streams |
 |---|---|---|---|---|---|---|
-| 30-day trial | every new account, 30 days from sign-up or until its 5,000 calls or its 20,000 tokens of the app's own calls are used, whichever comes first | 300 | – | 5,000 calls in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
+| 14-day trial | every new account, 14 days from sign-up or until its 2,500 calls or its 20,000 tokens of the app's own calls are used, whichever comes first (accounts that signed up before 30 December 2026 keep 30 days and 5,000 calls) | 60 | – | 2,500 calls in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
 | Free | after the trial | 20 | 200 | 1,000 a month | 3 | none |
 | FSC Basic | FSC members with a Standard membership, connected on the API page of the app | 60 | 500 | 22,200 tokens a month, one pool for the app, API keys and MCP | 10 | none |
 | FSC Pro | FSC members with an Analyst Pro or Masters Working Group membership, connected on the API page of the app | 60 | 2,000 | 78,000 tokens a month, one pool for the app, API keys and MCP | 50 | 3 |
@@ -167,7 +167,7 @@ call. Without the feature the server provides no market data: take the values fr
 another connector and pass them as `datapoints`, or store them once with `store_dataset` and name them.
 
 - **Every call needs an account.** Clients with OAuth (Claude.ai, Claude Desktop, ChatGPT, Claude Code,
-  Cursor) are asked to sign in with a Cycles IQ account; signing up is free and starts the 30-day trial.
+  Cursor) are asked to sign in with a Cycles IQ account; signing up is free and starts the 14-day trial.
 - **With a key** instead of the sign-in:
   `claude mcp add --transport http cycles-iq https://api.cyclesiq.com/mcp --header "X-API-Key: <key>"`.
 - The `help` and `my_limits` tools say what the current credential allows.
@@ -392,7 +392,7 @@ from each. Full detail: `references/phase-guide.md`.
 | Sending a bare array to `CycleConsensus/calculate` | It takes an object: `{"datapoints": [...], ...}` |
 | Body and `?datasetid=` in the same call | Refused with 400; send one or the other |
 | Retrying a `403` | It will not pass; the route or feature is outside your plan |
-| Bursts of calls get `429` | Honour `Retry-After`; Free allows 20 calls a minute, the trial and Pay as you go 300 |
+| Bursts of calls get `429` | Honour `Retry-After`; Free allows 20 calls a minute, the trial 60, Pay as you go 300 |
 | `402` with "Your spending limit for this month is reached" | Pay as you go and Member only: the account's own monthly limit is used up. Raise it on the API page of the app, or wait until the 1st (`Retry-After`); `my_limits` shows `spending` |
 | A stored series gives a different result than last week | It grew. Pin the window with `from`/`to` or read `X-Dataset-First`/`X-Dataset-Last` |
 | Giving the day after the last day you want as `to` | `to` is included: give the last day itself. The day after would add that day's bars too |
