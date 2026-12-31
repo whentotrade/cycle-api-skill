@@ -1,8 +1,14 @@
-# Cycles IQ API — Agent Skill
+# Cycles IQ Developer API Skill
 
-A free skill that teaches AI agents how to use the [Cycles IQ API](https://api.cyclesiq.com/specs/index.html?url=/apidocs/v1/swagger.json):
-analysing your own time series: finding dominant cycles, scanning the cycle spectrum, applying DSP
-filters and CRSI, getting cycle consensus scores, storing datasets, and reading every result correctly.
+A free skill for developers: it teaches an AI coding agent to write code against the
+[Cycles IQ API](https://api.cyclesiq.com/specs/index.html?url=/apidocs/v1/swagger.json). It holds the routes with
+their parameters and answers, the API key and the limits, examples in curl, Python, JavaScript and C#, and how to
+read every result: dominant cycles, the cycle spectrum, DSP filters and CRSI, consensus scores, stored datasets. The
+reading rules come from the book *Decoding The Hidden Market Rhythm - From Detecting Cycles to Trusting Them* by Lars
+von Thienen, with eight of its chapters in short form. The answers are measurements, not investment advice.
+
+To analyse a series in a chat, use the [Cycles IQ plugin](https://github.com/cyclesiq/cycles-iq-plugin) for Claude,
+or the connector (see [MCP](#mcp)). This skill is for your own code.
 
 The skill is plain Markdown (`skills/cycle-api/SKILL.md` plus references), so any agent that
 loads skill files can use it. It installs directly as a Claude Code plugin.
@@ -10,7 +16,7 @@ loads skill files can use it. It installs directly as a Claude Code plugin.
 ## Install (Claude Code)
 
 ```
-/plugin marketplace add whentotrade/cycle-api-skill
+/plugin marketplace add cyclesiq/cycle-api-skill
 /plugin install cycle-api@cycle-api-skill
 ```
 
@@ -20,7 +26,7 @@ Or for a team, in `.claude/settings.json`:
 {
   "extraKnownMarketplaces": {
     "cycle-api-skill": {
-      "source": { "source": "github", "repo": "whentotrade/cycle-api-skill" }
+      "source": { "source": "github", "repo": "cyclesiq/cycle-api-skill" }
     }
   },
   "enabledPlugins": {
@@ -32,8 +38,8 @@ Or for a team, in `.claude/settings.json`:
 ## You need an account and a key
 
 Every call needs a Cycles IQ account. Sign up free at app.cyclesiq.com: a new account starts with a
-14-day trial and then continues on the Free plan, which covers every analysis route with your own data
-and 3 stored datasets. Confirm your e-mail address, create a key on the API page of the app (FSC
+14-day trial and then continues on the Free plan, which covers the analyses of your own data except the
+consensus score, and 3 stored datasets. Confirm your e-mail address, create a key on the API page of the app (FSC
 members connect their membership on the same page) and send it in the `X-API-Key` header.
 
 ## MCP
@@ -50,13 +56,14 @@ claude mcp add --transport http cycles-iq https://api.cyclesiq.com/mcp --header 
 
 ```
 skills/cycle-api/
-├── SKILL.md                     supplying data, key levels, endpoint map, workflows, results, pitfalls
+├── SKILL.md                     supplying data, plans, endpoint map, workflows, reading the results, pitfalls
 └── references/
     ├── endpoints.md             every public endpoint: parameters, body, answer, when to use it
     ├── request-examples.md      curl, Python, JavaScript and C#, with rate-limit handling
     ├── phase-guide.md           phase strings, phase scores, average vs current groups
     ├── consensus-guide.md       the Cycle Consensus score and how to read it
-    └── crsi-signals.md          how the API derives crsiScore / crsiSignal
+    ├── crsi-signals.md          how the API derives crsiScore / crsiSignal
+    └── book/                    the rules of the book in eight short chapters
 ```
 
 ## Bring your own data
@@ -75,4 +82,5 @@ continuous scoring methods live in the companion **cycle-tools** skill set.
 
 ## License
 
-MIT. See `LICENSE`.
+MIT, see `LICENSE`. The chapters in `skills/cycle-api/references/book/` are licensed under CC BY 4.0, see
+`LICENSE-CONTENT.md`.

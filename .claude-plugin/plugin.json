@@ -1,5 +1,6 @@
 {
   "name": "cycle-api-skill",
-  "description": "Free skill for the Cycles IQ API (api.cyclesiq.com): bring-your-own-data analysis, stored datasets, workflows and how to read the results",
-  "version": "1.0.21"
+  "displayName": "Cycles IQ Developer API Skill",
+  "description": "Free developer skill for the Cycles IQ API (api.cyclesiq.com): routes, parameters, request bodies and answer fields, the key and the limits, stored datasets, code examples and how to read the results",
+  "version": "1.0.22"
 }

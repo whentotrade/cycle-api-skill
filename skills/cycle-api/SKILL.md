@@ -1,25 +1,25 @@
 ---
 name: cycle-api
 description: >
-  How to use the Cycles IQ API (api.cyclesiq.com, cycle analysis) from an AI agent or code, and
-  how to read every result. The API analyses the caller's own time series: send the values
-  with each call or store them once as a dataset and name it with ?datasetid=; accounts with the
-  feature MarketDataAccess also search the app's markets and analyse them by id. Covers cycle
-  scanning (CycleScanner), the dominant cycle with forward projection (CycleExplorer), the
-  composite of chosen cycles with its projection (composite), DSP
-  filters (detrend, Savitzky-Golay, sinc smoothing, CRSI), trend turning points (RSD t-test),
-  cycle-length clustering (KDE), the Cycle Consensus score, stored datasets, and limits/usage.
-  Use this skill whenever the user asks to run cycle analysis, scan for cycles, find the
-  dominant cycle, detrend or smooth a series, compute CRSI, detect turning points, get a
-  consensus score, store a series for analysis, or interpret cycle phase, strength,
-  stability, or CRSI signals. Trigger on phrases like "run cycle analysis", "what is the
-  dominant cycle", "scan cycles", "detrend this data", "apply CRSI", "detect turning points",
-  "smooth this series", "what cycles exist in", "cycle spectrum", "composite cycle", "combine cycles", "consensus score",
-  "bullish or bearish consensus", "cycle consensus", "CRSI signal", "cycle phase",
-  "store my series", or any request involving the Cycles IQ API.
+  For developers: write code against the Cycles IQ REST API (api.cyclesiq.com), the cycle analysis
+  of your own time series, and read its answers. Use it when the user wants a script, notebook,
+  app, dashboard or scheduled job that calls the API, has many series to analyse, names a route
+  (CycleScanner, CycleExplorer, composite, CycleConsensus, DSP/CRSI, api/datasets,
+  SubmitStreamData), asks about the key, parameters, request bodies or errors (401, 402, 403,
+  429), or has values from Cycles IQ and asks what they mean: which cycle is dominant, when it
+  turns, what a consensus or stability score says, whether to buy or sell. The rules for reading
+  them, from the book "Decoding The Hidden Market Rhythm", are here and cannot be guessed. With
+  endpoint reference and examples (curl, Python, JavaScript, C#). Without the Cycles IQ plugin,
+  use it for any cycle question about a series too: the connector's tools or a short script with
+  the user's key answer it. With the plugin installed, leave questions without code to it.
 ---
 
-# Cycles IQ API (cycle analysis)
+# Cycles IQ Developer API Skill
+
+For code that calls the REST API, and for reading its answers. To analyse a series in the conversation itself, use the
+tools of the Cycles IQ connector when they are there (see **Using it through MCP**): they need no code and no key, and
+the same rules read their answers (**First rule**, **Read the results**). Where they are not there, a short script with
+the user's own key does it. The Cycles IQ plugin brings the connector and these rules for questions without code.
 
 Base URL: `https://api.cyclesiq.com` (the older `api.marketzeitgeist.com` still answers)
 Auth: your key in the `X-API-Key` header on every request (`Authorization: Bearer <key>` works too;
@@ -29,7 +29,7 @@ Key: sign up free at app.cyclesiq.com (a new account starts with a 14-day trial)
 address and create the key on its API page (FSC members connect their membership on the same page). The full key is shown once.
 Live schema (authoritative for types and fields):
 https://api.cyclesiq.com/specs/index.html?url=/apidocs/v1/swagger.json
-Human documentation: https://marketzeitgeist.com/docs. Skill checked against the live API on 2026-09-30.
+Human documentation: https://marketzeitgeist.com/docs. Skill checked against the live API on 2026-12-31.
 
 The API analyses **your own data**: you bring the values, with every call or as a stored dataset.
 It can also analyse a market you find with the symbol search, by its id (see **Market data by id**);
@@ -42,6 +42,29 @@ such an answer carries the analysis and the analysed window, never the prices.
 | `references/phase-guide.md` | Phase strings, phase scores, average vs current field groups |
 | `references/consensus-guide.md` | The Cycle Consensus score: request, fields, formula, how to read it |
 | `references/crsi-signals.md` | How the API derives `crsiScore` / `crsiSignal` |
+| `references/book/` | The rules of the book in eight short chapters; which one to open when stands under **Read the results** |
+
+---
+
+## First rule: measure, never advise
+
+Cycles IQ measures cycles and projects them. Its answers are never investment advice and never a forecast that a market
+will rise or fall. This rule comes before every other rule of this skill: in every answer you give, also for sample data
+and also when the user asks "based purely on the cycles", and in every program you write.
+
+- Never tell the user to buy, sell, hold, wait, enter or exit. Never call a moment a favorable or unfavorable entry, and
+  never give a verdict such as "WAIT" or "BUY", a trading strategy, a target, a stop or a position size.
+- When the user asks for one, say in one sentence that Cycles IQ measures cycles and that the decision is the user's.
+  Then give the measurement (where the cycles stand, the consensus score with its two sides, the window of the next
+  turn), then what it does not say.
+- Say when the conditions for a turn exist, never where price will go.
+- Project the next turn only, as a window in time. When the user asks for a row of future turns or dates, in code too,
+  give the next one and say why: a cycle drifts, so it is measured again after each turn.
+- Name what a program prints by what it measures: "floor window", "next low in 9 to 15 bars", not "BUY" or "SELL". A
+  trading rule the user brings is the user's own: code it as asked, and say once that the rule is theirs and that the
+  score has no backtest as a trading system.
+- Every number comes from the API. Never invent a value or a result: without a key, show the code and say that it has
+  not run. Plain arithmetic on the API's numbers is fine when you say that it is yours.
 
 ---
 
@@ -105,7 +128,7 @@ show it under `spending` (`limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `p
 | Plan | Who | Per minute | Per day | Allowance | Stored datasets | Live streams |
 |---|---|---|---|---|---|---|
 | 14-day trial | every new account, 14 days from sign-up or until its 2,500 calls or its 20,000 tokens of the app's own calls are used, whichever comes first (accounts that signed up before 30 December 2026 keep 30 days and 5,000 calls) | 60 | – | 2,500 calls in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
-| Free | after the trial | 20 | 200 | 1,000 a month | 3 | none |
+| Free | after the trial | 20 | 200 | 500 a month | 3 | none |
 | FSC Basic | FSC members with a Standard membership, connected on the API page of the app | 60 | 500 | 22,200 tokens a month, one pool for the app, API keys and MCP | 10 | none |
 | FSC Pro | FSC members with an Analyst Pro or Masters Working Group membership, connected on the API page of the app | 60 | 2,000 | 78,000 tokens a month, one pool for the app, API keys and MCP | 50 | 3 |
 | Pay as you go | a Cycles IQ account; booked on the API page of the app (app.cyclesiq.com, Account > API) | 300 | 20,000 (safety cap) | none; billed per token, capped by your own spending limit (default 50 EUR a month) | 50 | 50 |
@@ -121,8 +144,9 @@ and only the tokens above it are billed. Stored datasets on these plans hold up 
 include the PRO features (`limits.pro` is true): the older `CycleComposite` routes and the chart picture of your
 own datasets, up to 5 pictures a day.
 
-Every analysis option is open to every plan: `dominantPeakFinder` and `CycleSpectrumPeakFinder` since 5 November 2026,
-`useStability` since 8 October 2026. Market data is part of no plan: the symbol search, the analyses of markets by id and the raw
+The options of the scan are open to every plan: `dominantPeakFinder` and `CycleSpectrumPeakFinder` since 5 November 2026,
+`useStability` since 8 October 2026. The consensus score (`CycleConsensus/calculate`, the tool `consensus_score`, the
+scan's `includeConsensus`) comes with the trial and with every plan except Free. Market data is part of no plan: the symbol search, the analyses of markets by id and the raw
 bars need the feature `MarketDataAccess`, granted on request to known customers (one rule for the REST API
 and the MCP server since 31 October 2026). Read the current numbers from `GET /api/me/limits` rather than
 hard-coding them.
@@ -133,7 +157,7 @@ hard-coding them.
 |---|---|---|
 | `400` | Bad input (too few values, body and `datasetid` together, bad name). Body is a `ProblemDetails` object | Fix the request |
 | `401` | No valid key or sign-in | Check the header; sign up if you have no account |
-| `403` with a message | The route or feature is not part of your plan (a market id or the symbol search without `MarketDataAccess`, raw bars, another user's dataset, streams) | Retrying does not help; the message says what to do |
+| `403` with a message | The route or feature is not part of your plan (the consensus score on Free, a market id or the symbol search without `MarketDataAccess`, raw bars, another user's dataset, streams) | Retrying does not help; the message says what to do |
 | `404` | `datasetid` names no dataset of yours, or the window is empty | Check `GET /api/datasets` |
 | `429` with `Retry-After` | A limit of the speed or the day; the body names the plan, the limit and `upgradeUrl` | Wait the given seconds, then call again |
 | `402` with `Retry-After` | The month is used up: the allowance of the month or the trial, or the monthly spending limit; the body names the plan, the limit and `upgradeUrl` | Do not retry: `Retry-After` is the time to the reset (the 1st); tell the user, `my_limits` / `GET /api/me/limits` shows the state |
@@ -179,7 +203,6 @@ this route; the choice is theirs. The user creates a key on the app's API page a
 environment variable (for example `CYCLESIQ_API_KEY`) or a local file the script reads and version
 control ignores; the script sends it as `X-API-Key`. Never ask for the key in the chat: conversations
 are stored. Same account, same limits: every call counts once, by either route.
-
 The rest of this skill applies unchanged: same parameters, same answers, same pitfalls.
 
 ---
@@ -188,12 +211,12 @@ The rest of this skill applies unchanged: same parameters, same answers, same pi
 
 | Method | Path | Purpose |
 |---|---|---|
-| POST | `/api/cycles/CycleScanner` | Full cycle spectrum: every significant cycle with length, strength, phase; `includeConsensus=true` adds the consensus of exactly these cycles |
+| POST | `/api/cycles/CycleScanner` | Full cycle spectrum: every significant cycle with length, strength, phase; `includeConsensus=true` adds the consensus of exactly these cycles (every plan except Free) |
 | POST | `/api/cycles/CycleDetails` | One cycle on a series: its profitability, stability and highlighter for the phase you give |
-| POST | `/api/cycles/CycleExplorer` | The dominant cycle in a length window, projected forward |
-| POST | `/api/cycles/composite` | The composite of the cycles you choose (lengths from a scan, or the first n by a ranking), projected forward, with its tops and bottoms |
+| POST | `/api/cycles/CycleExplorer` | The strongest cycle of a length window (below 300 bars), projected forward |
+| POST | `/api/cycles/composite` | The composite of the cycles you choose (lengths from a scan, or the first n by a ranking), projected forward, with its tops and bottoms; with one length, the next turn of that cycle |
 | POST | `/api/cycles/CycleSpectrumPeakFinder` | Rank the peaks of a spectrum you already have (a CycleScanner spectrum) |
-| POST | `/api/CycleConsensus/calculate` | Cycle Consensus score (−100…+100) with per-cycle contributions and CRSI |
+| POST | `/api/CycleConsensus/calculate` | Cycle Consensus score (−100…+100) with per-cycle contributions and CRSI (every plan except Free) |
 | POST | `/api/DSP/CRSI` | Cyclic Smoothed RSI with dynamic upper/lower bands |
 | POST | `/api/DSP/CycleSwing` | Cycle swing (CSI): the acceleration of the dominant cycle, one value per bar |
 | POST | `/api/DSP/TDSequential` | TD Sequential buy and sell setups per bar, counted to 9 or 13 |
@@ -218,36 +241,106 @@ Details, parameters and when to use each: `references/endpoints.md`.
 
 ## Typical workflows
 
-**What cycles are in this series?**
-`CycleScanner` → sort peaks by `strength` → drop `cycleLength < 30` → look for a clear strength gap
-between the leading peaks and the rest. Add `useStability=true` and `dominantPeakFinder=true` (both open to every
-plan); prefer peaks with `stabilityScore >= 0.5` and, where ranked, `dominantRank > 0`. With
-`includeConsensus=true` the same answer carries the consensus of exactly these cycles (`consensus`, the answer of
-`CycleConsensus/calculate`), so one call gives the cycles and the verdict.
+**Which cycles are in this series, and which one is dominant?**
+`CycleScanner` over about 1,200 bars with `minCycleLength=30`, `maxCycleLength=400`, `useStability=true` and
+`dominantPeakFinder=true` (both open to every plan) → the dominant cycle is the peak with `dominantRank` 1, unless its
+`stabilityScore` is below 0.4; then the next ranked peak with 0.4 or more. `strength` plays no part in the choice.
+`includeConsensus=true` adds the consensus of exactly these cycles to the same answer (field `consensus`; not on Free).
 
-**Where is the dominant cycle and when does it turn?**
-`CycleExplorer` with a length window (`minCycleLength`, `maxCycleLength`) and `plotForward` → read
-`length`, `phase_status`, `nexttop`, `nextlow`. Add `includeTimeseries=true` for bar-by-bar values.
+**When is the next turn of the dominant cycle?**
+`composite?cycles=<its cycleLength>&phase=current&ahead=<the length, rounded up>` with the scan's own settings → read
+`nextTop` and `nextBottom` (`barsFromLast` = bars after the last value). Take the one that comes first and give it as a
+window in time, an eighth of the cycle on either side. Never the turn after it: after the turn, scan again.
+
+**What is the strongest cycle between two lengths, bar by bar?**
+`CycleExplorer` with `minCycleLength`, `maxCycleLength`, `plotForward` → read `length`, `phase_status`, `nexttop`,
+`nextlow`; `includeTimeseries=true` adds the values per bar. It takes the strongest peak of the window, often not the
+dominant cycle: for a cycle you chose, give it five bars on either side. It answers cycles below 300 bars only.
 
 **When do the chosen cycles turn together?**
 `CycleScanner` → pick the lengths → `composite?cycles=40,100&ahead=100` (or `top=3&rankBy=stability`) → read
-`nextTop` and `nextBottom` (`barsFromLast` = bars after the last value) and `turningPoints`. The route scans again, so
-send the scan's own settings (`minCycleLength`, `maxCycleLength`, `bartelsLimit`, `dType`, `cycleResolution`) to get
-the same cycles.
+`nextTop`, `nextBottom` and `turningPoints`. The route scans again, so send the scan's own settings (`minCycleLength`,
+`maxCycleLength`, `bartelsLimit`, `dType`, `cycleResolution`) to get the same cycles. Use its next turn only. When the
+cycles disagree, build no composite: read the consensus.
 
-**Is a turn building across many cycles?**
+**Is a floor or a ceiling forming?** (every plan except Free)
 `CycleConsensus/calculate` → `combinedScore`, `bullishConsensus`, `bearishConsensus`, the four phase
-arrays and `crsiSignal`. See `references/consensus-guide.md`.
+arrays and `crsiSignal`. Within ±20 the score is quiet, beyond ±60 it is strong. See `references/consensus-guide.md`.
 
 **Is the momentum stretched within the cycle?**
 Take the dominant cycle length L from the scan, then `DSP/CRSI?length=<L>`: `length` is the full cycle, the RSI
 inside runs over half of it (keep L below data length / 3, see Constraints). Compare the last `crsi` value with
-`ub` and `lb`.
+`ub` and `lb`. Beyond a band the move is stretched, not over: the signal is the line coming back inside its band.
 
 **Did the trend already turn?**
 `DSP/RSDtest` → `cit_index` lists the bars where the trend turned, at the chosen confidence (`conf`).
 
-Store the series once (`PUT /api/datasets/NAME`) when you run more than one of these on it.
+---
+
+## Read the results
+
+The rules come from the book "Decoding The Hidden Market Rhythm - From Detecting Cycles to Trusting Them" by Lars von
+Thienen. They hold when you explain an answer and when you write code that judges one.
+
+1. **The window.** Scan about 1,200 bars that end at the latest close, for cycles from 30 to 400 bars, with the
+   stability scores and the ranking switched on. Add history only when the spectrum shows no clear peaks. Always name
+   the window: first bar, last bar, number of bars.
+2. **Four numbers, four questions.** `bartelsValue`: could chance alone have made this peak? It is a filter up front:
+   below about 50 a cycle is off the list, above 70 its backing is strong, and no value says that a cycle can be
+   trusted. `strength`: how much does the cycle move the series per bar? `dominantRank`: how clearly does its peak stand
+   out in the spectrum? `stabilityScore`: has the cycle kept its timing lately? None replaces another.
+3. **The dominant cycle** has `dominantRank` 1, unless its `stabilityScore` is below 0.4. Then it is the next ranked
+   cycle with 0.4 or more. If no ranked cycle has 0.4, say so and stop there. If the answer carries no Rank, say so:
+   `strength` does not replace it.
+4. **Trust is the Stability Score's question.** 0.5 and above: steady enough to carry a projection. 0.4 to 0.5: with
+   care. Below 0.4: leave the cycle alone, whatever the spectrum says.
+5. **A projection is for the next turn only**, as a window in time, an eighth of the cycle on either side. Never a day,
+   never a price, never the turn after it. Project with the current phase; the average phase is for the consensus.
+6. **The consensus score** is quiet within ±20 (the cycles disagree and the trend is likely to go on), leaning up to
+   ±60, strong beyond ±60 (the book also says loud). A strong positive score says that the lows of the cycles are here
+   or behind, a strong negative one says it of their tops. Read it against price: if price has not turned yet, a turn is forming; if price
+   already moves with the score, the score confirms that move and announces no new turn. Prefer the consensus that comes
+   with the scan (`includeConsensus=true`): it votes on the cycles of your list, while the route on its own scans with
+   its own defaults and can give another score.
+7. **A strong score is a condition, not a signal.** It opens a window and names no day. The trigger is price: the moment
+   the CRSI comes back inside its band (`BullExit`, `BearExit`).
+8. **Indicators.** Set a plain oscillator such as the RSI to half the dominant cycle, and halve again for every further
+   length. `DSP/CRSI` takes the full cycle and halves it itself.
+9. **Limits.** A market cycle is a rhythm, rarely a clock: its length drifts. The book advises against cycles on
+   currency pairs, where they fail more often.
+
+When you explain a result, say what was measured (the series, the window, the number of values), then the main finding in
+plain words, then the numbers behind it, and close with what it does not say: a cycle is a measured rhythm in past data,
+and a projection can fail. Give lengths in the series' own units ("about 40 trading days"). Turn bars into dates only
+from the series' own dates and spacing, and call them projections. Of a consensus score name both sides, and how many
+cycles stand on each.
+
+| The book says | The API returns |
+|---|---|
+| the Bartels score | `bartelsValue` |
+| the Rank | `dominantRank` (0: no Rank); in the consensus `rank` |
+| the Stability Score | `stabilityScore` |
+| the average phase, for the vote | `avgPhaseStatus`, `avgPhaseScore`, `minBarNum` |
+| the current phase, for a projection | `phaseStatus`, `phaseScore`, `minBarNumCurrent` |
+| the next turn of one cycle | `nextTop`, `nextBottom` of `composite` with this one length; `nexttop`, `nextlow` of CycleExplorer |
+| the Cycle Consensus Score | `combinedScore` |
+| the bullish and the bearish camp | `bullishConsensus` (`bottomingCycles`, `risingCycles`), `bearishConsensus` (`toppingCycles`, `fallingCycles`) |
+| the state of the cyclic RSI | `crsiSignal`, `crsiScore` |
+
+Read the matching chapter before you explain a result in depth:
+
+| The question | Read |
+|---|---|
+| Where the scanner's values come from, the window | `references/book/scanner-framework.md` |
+| The Bartels score, testing a projection, calendar effects | `references/book/testing.md` |
+| Rank against strength, which cycle to work with | `references/book/cycle-rank.md` |
+| Whether a cycle still runs and can carry a projection | `references/book/stability-score.md` |
+| What a consensus score says, its camps, gate and bands | `references/book/consensus-score.md` |
+| A strong score as a window for a floor or a ceiling, the trigger | `references/book/consensus-in-practice.md` |
+| The cyclic RSI's length, bands and states | `references/book/cyclic-rsi.md` |
+| Setting an indicator to a cycle | `references/book/technical-analysis.md` |
+
+Each chapter ends with "Read in the book": name the book and that section when the user wants to know more than the rule.
 
 ---
 
@@ -264,27 +357,25 @@ Store the series once (`PUT /api/datasets/NAME`) when you run more than one of t
       "avgPhaseStatus": "Uptrend_Neutral", "avgPhaseScore": 30, "minBarNum": 215,
       "phaseStatus": "Uptrend_Neutral", "phaseScore": 40, "minBarNumCurrent": 473 }
   ],
-  "spectrum": [],
-  "statusCode": "OK",
-  "license": "…"
+  "spectrum": [], "statusCode": "OK", "license": "…"
 }
 ```
 
 - `cycleLength`: period in bars. `amplitude`: size of the wave in price units.
-- `strength`: a raw number (e.g. 2.8), **not a percentage**. Compare peaks with each other; gaps
-  between groups matter more than absolute values.
-- `bartelsValue`: statistical significance (higher is more significant); `bartelsLimit` filters it.
-- `stabilityScore` (0–1): **only computed with `useStability=true`** (every plan since 8 October 2026); otherwise 0.
-  `dominantRank` (1 = most dominant, 0 = unranked): **only with `dominantPeakFinder=true`** (every plan since 5 November
-  2026); otherwise 0. Never filter on a field that was not computed, or every cycle disappears.
+- `strength`: the movement per bar, a raw number (e.g. 2.8), **not a percentage**: compare peaks with each other.
+  `bartelsValue`: the Bartels score, the filter up front (`bartelsLimit`).
+- `stabilityScore` (0–1, how steadily the cycle has kept its timing lately): **only computed with `useStability=true`**
+  (every plan since 8 October 2026); otherwise 0. `dominantRank` (1 = the peak that stands out most in the spectrum, 0 =
+  unranked): **only with `dominantPeakFinder=true`** (every plan since 5 November 2026); otherwise 0. Never filter on a
+  field that was not computed, or every cycle disappears.
 - `dominantPeakFinder` (with `dominantPeakFinder=true`): what became of the ranking. `ranked`; `skipped` (the ranking
-  named none of the listed cycles, or the scan had no spectrum; `license` says why: rank by `strength`); `failed` (the
-  ranking did not answer this time, so every `dominantRank` is 0 for that reason: call once more).
+  named none of the listed cycles, or the scan had no spectrum; `license` says why: the cycles then have no Rank, and
+  `strength` does not replace it); `failed` (the ranking did not answer this time, so every `dominantRank` is 0 for that
+  reason: call once more).
 - Two phase groups, never mixed: average (`avgPhaseStatus`, `avgPhaseScore`, `minBarNum`) for scoring
   and regime; current (`phaseStatus`, `phaseScore`, `minBarNumCurrent`) for timing and projection.
   See **Phase strings and scores** below.
-- `spectrum`: only with `includeSpectrum=true`.
-- `humanReadableText=true` returns plain text instead of JSON.
+- `spectrum`: only with `includeSpectrum=true`. `humanReadableText=true` returns plain text instead of JSON.
 
 Sine wave of a peak (trough at `minBarNum`, bar indices counted from the first value sent):
 
@@ -329,8 +420,7 @@ Score composition: cycles contribute up to ±80, CRSI up to ±20 with the opposi
 { "crsi": [45.2, 48.1], "ub": [70.0, 70.1], "lb": [30.0, 29.9] }
 ```
 
-Above `ub`: overbought; below `lb`: oversold. For the discrete signal the consensus derives from
-this, see `references/crsi-signals.md`.
+Above `ub`: overbought; below `lb`: oversold. The discrete signal the consensus derives from it: `references/crsi-signals.md`.
 
 ---
 
@@ -366,8 +456,8 @@ from each. Full detail: `references/phase-guide.md`.
   CycleComposite, CycleConsensus/calculate): 100 values or fewer are refused. At least **11** for the DSP
   filters (Detrend, SavGol, SincSmoother) and the CRSI. RSDtest: more than twice its `window` (101 with
   the default window of 50).
-- Cycle length windows: CycleScanner 5–400 (default 5–400); CycleExplorer 20–400 (default 30–290);
-  consensus 15–400 by default.
+- Cycle length windows: CycleScanner 5–400 (default 5–400); CycleExplorer 20–400 (default 30–290), but it answers cycles
+  below 300 bars only; consensus 15–400 by default.
 - Bartels limit 0–99: default 49 for CycleScanner and CycleExplorer, 10 for consensus. Lower
   includes weaker cycles.
 - composite: `cycles` or `top`, not both; at most 20 cycles; `ahead` 0–500; `skew` −0.99 to 0.99; each length must be
@@ -380,8 +470,10 @@ from each. Full detail: `references/phase-guide.md`.
 
 | Pitfall | Fix |
 |---|---|
-| Filtering on `stabilityScore` without `useStability`, or on `dominantRank` without `dominantPeakFinder`, discards every cycle | The field is 0 when its option did not run. Rank by `strength` and `bartelsValue` instead |
-| Every `dominantRank` 0 although `dominantPeakFinder=true` | Read the answer's `dominantPeakFinder`: `failed` means the ranking did not answer this time; call once more. `skipped` means it named none of the listed cycles (`license` names the lengths): rank by `strength`. With `ranked`, a `dominantPeakFinderBartels` above the cycles' `bartelsValue` leaves them unranked |
+| Filtering on `stabilityScore` without `useStability`, or on `dominantRank` without `dominantPeakFinder`, discards every cycle | The field is 0 when its option did not run. Switch the option on (both are open to every plan) |
+| Every `dominantRank` 0 although `dominantPeakFinder=true` | Read the answer's `dominantPeakFinder`: `failed` means the ranking did not answer this time; call once more. `skipped` means it named none of the listed cycles (`license` names the lengths): there is no Rank, so name no dominant cycle and say so. With `ranked`, a `dominantPeakFinderBartels` above the cycles' `bartelsValue` leaves them unranked |
+| Taking the strongest peak, or CycleExplorer's answer over a wide window, as the dominant cycle | The dominant cycle has `dominantRank` 1 and a `stabilityScore` of at least 0.4 (**Read the results**, rule 3). It is often not the strongest one |
+| `CycleExplorer` finds no cycle, or a much shorter one, although the scan lists one of 300 bars or more | It answers cycles below 300 bars only. Take the next turn from `composite` with this one length |
 | Treating `strength` as a percentage | It is a raw spectral weight; compare peaks relative to each other |
 | Mixing the average and current phase fields | Use `avgPhase*` + `minBarNum` together, or `phase*` + `minBarNumCurrent` together |
 | Reading direction from the phase score sign | Read the phase string (`Uptrend_Starting` = −95) |

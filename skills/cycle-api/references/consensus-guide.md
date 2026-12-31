@@ -1,14 +1,17 @@
-# Cycle Consensus — Practical Application Guide
+# The Cycle Consensus Score: request, fields and reading
 
-The Cycle Consensus Score is a **turning point alerting system**. It synthesizes multiple detected market cycles into a single directional reading and answers one question: **Are the cyclical conditions present for a trend change right now?**
-
-It does not predict where price will be in N days. It tells you whether the dominant cycles are converging toward a turning point — and in which direction.
+The Cycle Consensus Score sums the vote of the detected cycles into one reading from −100 to +100. It shows a window in
+which a floor or a ceiling forms. It names no day of a turn and no price, and it does not say where price will be in
+N days. How the book reads it is in `book/consensus-score.md` and `book/consensus-in-practice.md`.
 
 ---
 
 ## The endpoint
 
 **POST** `/api/CycleConsensus/calculate` — the consensus score for your own close prices.
+
+Every plan except Free. On Free the answer is `403` with `"group": "consensus"`: read the cycles' phases and the CRSI
+instead, and tell the user that there is no score.
 
 The body is an **object**, not a bare array:
 
@@ -51,8 +54,8 @@ consensus → CRSI.
 
 | Property | Cycles that are … | Where they stand |
 |----------|-------------------|------------------|
-| `toppingCycles` | within one eighth of their length of the peak, before or after it | **At the turn**: the reversal is happening now |
-| `bottomingCycles` | within one eighth of their length of the trough, before or after it | **At the turn**: the reversal is happening now |
+| `toppingCycles` | within one eighth of their length of the peak, before or after it | **At the turn**: the top is just ahead, here or just behind |
+| `bottomingCycles` | within one eighth of their length of the trough, before or after it | **At the turn**: the low is just ahead, here or just behind |
 | `fallingCycles` | past the peak, in the middle of the decline | **Past the turn**: the downward pressure is on |
 | `risingCycles` | past the trough, in the middle of the rise | **Past the turn**: the upward pressure is on |
 
@@ -60,6 +63,10 @@ consensus → CRSI.
 (`Uptrend_ApproachingTop`, `TOP_Arrival`, `TOP_Departure`, `Downtrend_Starting`: the late rise, the peak and the early
 fall), bottoming with −80 and below (`Downtrend_ApproachingBottom` to `Uptrend_Starting`), rising with +30 to +60
 (`Uptrend_Neutral`) and falling with −30 to −60 (`Downtrend_Neutral`). The vote never uses the current phase.
+
+**The gate.** Cycles with a `stabilityScore` below 0.4 do not vote. One exception: the scan found more than three cycles
+and fewer than two of the strongest group reach 0.4. Then the three strongest vote all the same, and their `reason` says
+"Selected as fallback". Say so when you report such a score.
 
 The number of entries in each array is the count per phase. Each entry (`CycleContributionDto`):
 
@@ -70,8 +77,8 @@ The number of entries in each array is the count per phase. Each entry (`CycleCo
 | `currentPhaseScore`, `currentPhaseStatus` | The current phase, fitted to the recent bars: for reading and timing the cycle, not part of the vote. `null` / empty when the cycle has none. |
 | `phaseScore` | The same number as `avgPhaseScore` (the older name, kept) |
 | `strength` | The cycle's weight in the spectrum: a raw number, not a percentage; compare the cycles with each other |
-| `stabilityScore` | 0–1, consistency of amplitude and phase |
-| `rank` | Dominant peak rank (1 = strongest), 0 = unranked |
+| `stabilityScore` | 0–1, how steadily the cycle has kept its timing lately |
+| `rank` | The Rank (1 = the peak that stands out most in the spectrum), 0 = unranked |
 | `cycleQuality` | 0–1: 60% stability + 40% rank (rank 1 = 1.0, rank 2 = 0.8, … rank 5 = 0.2); the stability alone without a rank |
 | `contribution` | `cycleQuality` × `strength`: what this cycle adds to `bullishConsensus` or `bearishConsensus` |
 | `reason` | Text: why the cycle was selected, its quality and contribution, and both phases |
@@ -84,8 +91,8 @@ past it). Report it as "past its top and falling", not as "at its top": both rea
 same, but the turn is behind, not ahead. The entry's `reason` says so ("… the vote uses the average phase").
 
 To see *which* cycle lengths vote on each side, collect `cycleLength` from `bottomingCycles` +
-`risingCycles` (bullish) and `toppingCycles` + `fallingCycles` (bearish). A bullish vote carried by
-short cycles is a different signal from one carried by long, structural cycles.
+`risingCycles` (bullish) and `toppingCycles` + `fallingCycles` (bearish). That shows whether
+short or long cycles carry the vote.
 
 ### CRSI Properties
 
@@ -145,12 +152,13 @@ Sign: positive = bullish, negative = bearish
 
 ### Stability and ranks inside the consensus
 
-The consensus route runs stability scoring and dominant peak detection for every caller, so `stabilityScore`
+The consensus route runs stability scoring and dominant peak detection in every call, so `stabilityScore`
 and `rank` in the phase arrays are filled. Since 8 October 2026 CycleScanner scores the stability for every plan
 too (`useStability=true`); its `includeConsensus=true` option answers the consensus of exactly the cycles it
 returns, with their stability scores and, with `dominantPeakFinder` (every plan since 5 November 2026), their ranks: the same `ConsensusResponse`
 as this route, in the field `consensus` of the scan's answer. If `stabilityScore` or `rank` come back as 0, the
-option that fills them did not run: rank by `strength` and `contribution`. If `dominantPeakFinder` says `failed`, the
+option that fills them did not run: the cycles then carry no Stability Score or no Rank. Say so; `strength` does not
+replace them. If `dominantPeakFinder` says `failed`, the
 ranking did not answer this time and the cycles were ranked by strength instead: call once more.
 
 ### App UI parity (Cycle Scanner gauge)
@@ -170,93 +178,46 @@ the scanner's band, Bartels limit, detrending and window, while `calculate` uses
 The Cycle Scanner app's "Cycle Consensus Index" gauge computes the same two-phase score: pure cycle consensus first, then a best-effort `ApplyCrsiScore` on top. Three cases silently fall back to the pure cycle consensus (series ≤ 50 bars, CRSI bands not computable, any exception in the CRSI step). Two further differences can move the number relative to an API call on "the same" data:
 
 1. **Inputs and window.** The gauge scores the scanner's peak list under the UI's current settings (band, Bartels, dType, maxbars). Note the app loads `maxbars` up to today and then cuts at `inSampleTimeEnd`, so the in-sample window is shorter than an API series truncated at the cutoff (e.g. 1138 vs. 1150 bars).
-2. **CRSI source-cycle derivation.** App and API can derive the CRSI length from different cycles. Verified example (silver `SI=F:YFI`, in-sample cut 2026-08-05, band 15–400, Bartels 10): the API derived CRSI from the 341-bar cycle (`crsiLength` 170), which sat below the lower band turning up — BearFatigue, contribution +13.3, score 93. The app derived CRSI length 77, which contributed nothing, so the gauge showed 80: exactly the pure cycle consensus. Same engine, same formula, different CRSI source cycle.
+2. **CRSI source-cycle derivation.** App and API can derive the CRSI length from different cycles. Verified example (silver, in-sample cut 2026-08-05, band 15–400, Bartels 10): the API derived CRSI from the 341-bar cycle (`crsiLength` 170), which sat below the lower band turning up — BearFatigue, contribution +13.3, score 93. The app derived CRSI length 77, which contributed nothing, so the gauge showed 80: exactly the pure cycle consensus. Same engine, same formula, different CRSI source cycle.
 
 When gauge and API disagree, check in this order: in-sample bar count, scanner parameters, then the CRSI length the app shows (the "cRSI: n" chart label) against `crsiSourceCycleLength`/`crsiLength` in the API response. A gauge equal to the API's `includeCrsi=false` value means the app's CRSI step did not contribute.
 
 ---
 
-## The Predictive Edge
+## How to read the score
 
-Unlike classical indicators (RSI, MACD, moving averages) that react to price changes after the fact, the consensus score is **predictive by nature**. Cycles project forward — the phase calculation knows where each cycle is heading, not just where it has been.
+| `combinedScore` | Reading |
+|---|---|
+| within ±20 | Quiet: the cycles disagree, and the trend is likely to go on. |
+| ±20 to ±60 | Leaning to the rising side (+) or the falling side (−). |
+| beyond ±60 | Strong: the lows (+) or the tops (−) of the cycles are here or behind. Read it against price. |
 
-Key validated findings (walk-forward on DJA daily, 1982–2026, 11,402 bars, 284 intermediate CITs):
+**The two sides.** The bearish side holds the topping and the falling cycles, the bullish side the bottoming and the
+rising ones. A cycle joins the bearish side an eighth of its length before its top and stays there through its decline.
+It joins the bullish side an eighth of its length before its low and stays there through its rise.
 
-- **97% of intermediate trend changes** had a strong consensus signal within ±15 bars
-- **70% of signals arrive BEFORE** or exactly AT the turning point — on average 4 bars ahead
-- **When consensus is quiet** (|score| < 10), 62% of the time no trend change occurs within 20 bars
-- **Bullish signals lead by 5.1 bars** (76% direction accuracy); bearish signals lead by 2.8 bars (52%)
+**A strong score, read against price.** A strong negative score says that the tops of the cycles are here or behind,
+and a strong positive score says the same of their lows. If price has not turned yet, a turn is forming. If price is
+already moving with the score, the score confirms that move and announces no new turn.
 
----
+**A window, not a day.** A strong score opens a window in which a ceiling (−) or a floor (+) forms. Expect no turn when
+a market first enters that window. The score is a condition. The trigger is price: the moment the CRSI comes back inside
+its band (`BullExit`, `BearExit`).
 
-## How to Read the Score
+**Both sides.** `bullishConsensus` and `bearishConsensus` say more than their net. One side loaded and the other empty
+is the clearest reading. When both carry weight, the cycles disagree. When both are quiet, the trend is likely to go on.
+When one side builds while the other fades, the cycles are rolling over.
 
-| Combined Score | Interpretation | Action |
-|---------------|----------------|--------|
-| **> +50** | Strong bullish consensus | High alert for bottoming. Look for price confirmation. |
-| +30 to +50 | Moderate bullish | Cycles lean bullish. Monitor for entry opportunities. |
-| -30 to +30 | Neutral / mixed | No clear cyclical bias. Trend likely to continue. |
-| -30 to -50 | Moderate bearish | Cycles lean bearish. Monitor for exit or hedging. |
-| **< -50** | Strong bearish consensus | High alert for topping. Look for price confirmation. |
-
----
-
-## Reading the Bullish and Bearish Consensus Values
-
-The `bullishConsensus` and `bearishConsensus` values carry independent information beyond the combined score:
-
-- **One side dominant, other absent** → Unambiguous cyclical picture. All cycles agree. Highest-conviction signals.
-- **Both sides present** → Conflicted cycle landscape. Some cycles topping while others bottoming. Moves may be shallow or short-lived.
-- **Both sides quiet** → Dominant cycles in neutral phases. No turn imminent. Clearest "trend continuation" reading.
-- **Watching transitions** → One side building while the other fades shows cycles progressively rolling over — early alert before the combined score formally triggers.
+**The arrays.** Only falling cycles and none topping: the tops are behind, the decline is under way, and no new top is
+announced. Only topping cycles: they are at their tops and none has moved into its decline yet. The same holds for
+rising and bottoming cycles on the other side.
 
 ---
 
-## Reading the Phase Breakdown
+## Rules for use
 
-The four phase arrays (their lengths and the `cycleLength` values inside) reveal **where the cycles stand
-relative to their turn**:
-
-- **Topping + Falling together** → Bearish with high conviction. Some cycles are turning down now, others have already turned and are falling.
-- **Only Falling, no Topping** → The cycles have already turned: their peaks are behind them and the decline is under way. The reading confirms downward pressure; it does not announce a top that is still ahead.
-- **Only Topping, no Falling** → The turn is happening now: the cycles are at their peaks and none has moved into its decline yet.
-- Same logic applies symmetrically to the bullish side (Bottoming + Rising).
-
----
-
-## Use Cases by Analyst Type
-
-**Trend-Following Trader:**
-When |score| < 20, the cyclical environment favors trend continuation. This is when trend-following strategies have their highest edge. No cyclical opposition to the current move.
-
-**Swing Trader:**
-A strong score (|combined| > 20) is the alert to start looking for entries. 97% of intermediate trend changes (5%+ swings) had a consensus signal within ±15 bars. If you only look for turns when the consensus flags one, you will catch nearly all of them.
-
-**Risk Manager:**
-The score quantifies cyclical risk. When strong AND diverging from the current price direction, this represents the highest-risk environment for trend continuation. Position sizing and hedging benefit from this awareness.
-
----
-
-## Recommended Usage
-
-1. **Use as an alert system** — the score tells you WHEN to pay attention, not WHEN to act. A strong score is a necessary condition for most turns but not sufficient on its own.
-2. **Combine with price analysis** — highest conviction when consensus diverges from current price trend.
-3. **Check the weekly score too** — call the same endpoint on the weekly dataset; agreement across timeframes is more reliable than daily alone.
-4. **Not standalone** — combine with trend analysis, support/resistance, and risk management.
-5. **Monitor transitions** — direction changes (flipping bullish to bearish) are more significant than the absolute level persisting.
-
----
-
-## Validation Summary
-
-| Metric | Value |
-|--------|-------|
-| CIT recall | **97%** — almost no turns happen without cyclical warning |
-| CIT precision | **51%** — half of strong signals land near an actual turn |
-| Direction accuracy | **59%** — of signals near a CIT, 59% correctly identify direction |
-| Trend continuation | **62%** — quiet consensus → no turn within 20 bars |
-| Robustness | **CV 2.1%** — stable across 500–1,300 bar windows |
-
-The score does NOT predict fixed-horizon returns (50/100-day accuracy ≈ 50%). It identifies cyclical turning conditions, which is fundamentally different from predicting future returns.
-
-*Based on walk-forward analysis, March 2026. 19 rounds of systematic testing on DJA daily/weekly data (1982–2026, 11,402 bars, 284 intermediate CITs at 5% threshold).*
+1. A strong score is a condition for a turn. It is never the turn itself and never an instruction.
+2. Read it against price, as above.
+3. The score does not predict returns over a fixed horizon, and it has no backtest as a trading system.
+4. The same route takes a weekly dataset. A daily score is more reliable when the weekly score agrees.
+5. It is not a method on its own. Give no advice on buying, selling, position size, stops or price targets from it.

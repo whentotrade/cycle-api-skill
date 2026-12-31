@@ -81,7 +81,7 @@ for projection, CRSI tuning or a composite.
 | `dominantPeakFinderBartels` | int | `0` | With `dominantPeakFinder`: a rank only for a cycle whose `bartelsValue` reaches this (the Cycle Scanner app uses its setting, 10); 0 = every cycle the finder names |
 | `includeSpectrum` | bool | `false` | Return the full spectrum array |
 | `humanReadableText` | bool | `false` | Return plain text instead of JSON |
-| `includeConsensus` | bool | `false` | Add `consensus`: the Cycle Consensus (the answer of `CycleConsensus/calculate`) of exactly the cycles returned, their stability scores and ranks included. Ask for `useStability` too, or the consensus weighs stability scores of 0 (`license` says so). Not with `humanReadableText`. Rated 3 + 10 tokens |
+| `includeConsensus` | bool | `false` | Add `consensus`: the Cycle Consensus (the answer of `CycleConsensus/calculate`) of exactly the cycles returned, their stability scores and ranks included. Ask for `useStability` too, or the consensus weighs stability scores of 0 (`license` says so). Not with `humanReadableText`. Every plan except Free: there the scan answers without it, and `license` says so. Rated 3 + 10 tokens |
 
 **Answer: `CycleScannerResults`**
 
@@ -93,9 +93,9 @@ for projection, CRSI tuning or a composite.
 | `spectrum` | Spectrum amplitudes (with `includeSpectrum=true`) |
 | `peaksString` | Short text summary of the peaks |
 | `statusCode` | `OK` for a result. A failed analysis (too few values, no cycle) comes with HTTP 400 and the reason here |
-| `license` | Notes on a ranking that named none of the listed cycles ("Dominant PeakFinder skipped: the ranking named …"), a ranking that did not answer, or a consensus without stability scores |
-| `dominantPeakFinder` | With `dominantPeakFinder=true`: what became of the ranking. `ranked`; `skipped` (the ranking named none of the listed cycles, or the scan had no spectrum; `license` says why: rank by `strength`); `failed` (the ranking did not answer this time, every `dominantRank` is 0 for that reason: call once more). Left out otherwise |
-| `consensus` | With `includeConsensus=true`: the `ConsensusResponse` of these cycles (section 5); left out otherwise |
+| `license` | Notes on a ranking that named none of the listed cycles ("Dominant PeakFinder skipped: the ranking named …"), a ranking that did not answer, a consensus without stability scores, or a plan without the consensus score |
+| `dominantPeakFinder` | With `dominantPeakFinder=true`: what became of the ranking. `ranked`; `skipped` (the ranking named none of the listed cycles, or the scan had no spectrum; `license` says why: the cycles then have no Rank, and `strength` does not replace it); `failed` (the ranking did not answer this time, every `dominantRank` is 0 for that reason: call once more). Left out otherwise |
+| `consensus` | With `includeConsensus=true`: the `ConsensusResponse` of these cycles (section 5); left out otherwise, and on Free (`license` says so) |
 
 **`CycleData` (one peak)**
 
@@ -103,10 +103,10 @@ for projection, CRSI tuning or a composite.
 |---|---|
 | `cycleLength` | Period in bars |
 | `amplitude` | Size of the wave in the units of your values |
-| `strength` | Raw spectral weight, **not a percentage**. Compare peaks with each other |
-| `bartelsValue` | Statistical significance of the cycle (higher = more significant) |
-| `dominantRank` | 1 = most dominant, 0 = unranked. Needs `dominantPeakFinder`, otherwise 0 (the answer's `dominantPeakFinder` says why) |
-| `stabilityScore` | 0–1, consistency of amplitude and phase over time. Needs `useStability` (every plan), otherwise 0 |
+| `strength` | How much the cycle moves the series per bar: a raw number, **not a percentage**. Compare peaks with each other |
+| `bartelsValue` | The Bartels score, a filter up front: it filters out what chance alone could have made. It does not say that a cycle can be trusted |
+| `dominantRank` | The Rank: 1 = the peak that stands out most in the spectrum, 0 = unranked. Needs `dominantPeakFinder`, otherwise 0 (the answer's `dominantPeakFinder` says why) |
+| `stabilityScore` | 0–1, how steadily the cycle has kept its timing lately. Needs `useStability` (every plan), otherwise 0 |
 | `avgPhaseStatus`, `avgPhaseScore`, `avgPhase`, `minBarNum` | Average phase group: phase fitted across all repetitions. `minBarNum` = bar index of a trough |
 | `phaseStatus`, `phaseScore`, `phase`, `minBarNumCurrent` | Current phase group: phase fitted to the recent bars only |
 | `cyclesBack`, `avgPhaseTotalBars` | How much history the phase fit used |
@@ -114,9 +114,9 @@ for projection, CRSI tuning or a composite.
 
 Never mix the two phase groups; see `phase-guide.md`.
 
-**Reading it:** drop cycles shorter than about 30 bars as noise; look for a clear gap in `strength`
-between the leading peaks and the rest; with `dominantPeakFinder` and `useStability` prefer `dominantRank > 0` and
-`stabilityScore >= 0.5` for projection. Without those options, never filter on the two fields (they are 0).
+**Reading it:** the dominant cycle has `dominantRank` 1, unless its `stabilityScore` is below 0.4; then it is the next
+ranked cycle with 0.4 or more. `strength` plays no part in the choice. If the answer carries no Rank, name no dominant
+cycle and say so. Never filter on a field whose option did not run (it is 0).
 
 ---
 
@@ -124,15 +124,17 @@ between the leading peaks and the rest; with `dominantPeakFinder` and `useStabil
 
 **POST** `/api/cycles/CycleExplorer`
 
-The single dominant cycle within a length window, with its current phase and a forward projection.
+The strongest cycle within a length window, with its current phase and a forward projection. Cycles of 300 bars and more
+are not answered, whatever `maxCycleLength` says.
 
-**Use it when** you need one answer: "which cycle drives this series, where is it now, and when is
-the next top or low?"
+**Use it when** you want one cycle with its simple phase and, on request, its values bar by bar. The route takes the
+strongest peak of the window by itself: for a cycle you chose from a scan, give it five bars on either side. For the next
+turn of a chosen cycle of any length use `composite` with this one length (section 21).
 
 | Param | Type | Default | Meaning |
 |---|---|---|---|
 | `minCycleLength` | int | `30` | Shortest cycle to consider (min 20) |
-| `maxCycleLength` | int | `290` | Longest cycle to consider (max 400) |
+| `maxCycleLength` | int | `290` | Longest cycle to consider (max 400; cycles of 300 bars and more are not answered) |
 | `bartelsLimit` | int | `49` | Minimum Bartels score (0–99) |
 | `plotForward` | int | `100` | Bars to project the cycle into the future |
 | `dynamicInSampleMethod` | bool | `false` | In-sample range based on the cycle length |
@@ -143,10 +145,10 @@ the next top or low?"
 
 | Field | Meaning |
 |---|---|
-| `length`, `amplitude` | The dominant cycle |
+| `length`, `amplitude` | The strongest cycle of the window |
 | `phase_status`, `phase_score` | Simple phase: `Bottom`, `Rising`, `Top`, `Falling` (see `phase-guide.md` §5) |
 | `phase`, `minbaroffset` | Phase position and offset of the cycle low |
-| `nexttop`, `nextlow` | Bars from the last value to the next projected top / low |
+| `nexttop`, `nextlow` | Bars from the last value to the next projected top / low. Use the one that comes first, as a window: an eighth of the length on either side |
 | `lasttop`, `lastlow` | Bars back to the last top / low |
 | `phasingScore`, `cycleProfitability` | Quality scores of the detected cycle (higher is better) |
 | `barsused`, `barsAvailable`, `analysisStartDate`, `analysisEndDate`, `currentPrice` | Window and last value |
@@ -187,11 +189,14 @@ lengths), `peaks` (all peaks, as positions in the spectrum padded with zeros bel
 
 **POST** `/api/CycleConsensus/calculate`
 
-One score from −100 (strongly bearish) to +100 (strongly bullish) that sums up where all significant
-cycles in the series stand, plus a CRSI confirmation.
+Every plan except Free. On Free the answer is `403` with `"group": "consensus"`: read the cycles' phases and the CRSI
+instead, and tell the user that there is no score.
 
-**Use it when** you want to know whether cycles are lining up for a turn, and in which direction.
-Full interpretation: `consensus-guide.md`.
+One score from −100 to +100 that says on which side the weight of the cycles stands (minus: the topping and the falling
+cycles; plus: the bottoming and the rising ones), with the CRSI as a term.
+
+**Use it when** you want to know whether a floor or a ceiling is forming. Within ±20 the score is quiet, beyond ±60 it is
+strong; read it against price. Full interpretation: `consensus-guide.md`.
 
 Body (`ConsensusRequest`), **an object, not a bare array**:
 
@@ -232,7 +237,8 @@ Cyclic Smoothed RSI: an RSI tuned to a cycle, with dynamic upper and lower bands
 | `length` | int | `30` | The **full** length of the dominant cycle in bars, not the RSI period: the RSI inside runs over half of it (rounded down), the bands over twice it |
 
 Answer (`Crsi_indicator`): `{ "crsi": [...], "ub": [...], "lb": [...] }`, one value per input bar.
-CRSI above `ub` = overbought, below `lb` = oversold.
+CRSI above `ub` = overbought, below `lb` = oversold. Beyond a band the move is stretched, not over; the signal is the
+line coming back inside its band (the Exit states in `crsi-signals.md`).
 
 Pass the cycle itself: half the cycle gives an RSI over a quarter of it. The CRSI inside the Cycle Consensus is
 this route with `length = crsiLength`, which is half its source cycle (`consensus-guide.md`).
@@ -459,7 +465,8 @@ Finds markets by ticker or name (stocks, ETFs, crypto, forex, economic series; i
 offered). Each hit: `symbol`, `symbolId` (the market's id, ending in `:HID`), `shortName`, `exchange`,
 `currency`, `type`. Pass the `symbolId` as `?datasetid=` to a cycle analysis (CycleScanner,
 CycleExplorer, CyclePowerScanner, CRSI, the consensus calculation): the API brings the market up to
-date, analyses its last 1,250 days unless `maxbars` or `from` say otherwise, and names the window in the
+date, analyses its last 1,250 days unless `maxbars` or `from` say otherwise (`maxbars=1200` is the book's starting
+window), and names the window in the
 answer's `analysedWindow` (`datasetId`, `first`, `last`, `bars`, `symbol`, `name`). Through the REST API
 the answer carries the price fields; through the MCP server never. The raw bars are the same feature, as
 are market ids on the routes whose answer is the series itself (Detrend, SavGol, SincSmoother, RSDtest;
@@ -475,7 +482,8 @@ trades when its tops and lows, timed from the phase, are traded back through the
 correlation of its wave with the cycle highlighter over its last iterations) and the cycle highlighter itself (one
 value per bar, a band around zero). What the Cycle Scanner app shows in the details box of a cycle.
 
-**Use it when** you want to judge one cycle of a scan: how tradable it was, how stable it is, how it reads on the chart.
+**Use it when** you want the details of one cycle of a scan: how stable it is and how it reads on the chart. The
+profitability counts the past and is no advice.
 
 | Param | Type | Default | Meaning |
 |---|---|---|---|
@@ -547,7 +555,9 @@ The composite of the cycles you choose, as the Cycle Scanner and the Cycle Analy
 with the scanner's settings, takes the cycles you name (or the first n by a ranking) and adds up one wave per cycle,
 `amplitude × sin(phase − (barsAnalysed − i) × 2π / cycleLength)`, over the analysed bars and `ahead` bars further.
 
-**Use it when** you want the combined swing of several cycles and when it turns next.
+**Use it when** you want the next turn of one chosen cycle (`cycles=<its length>&phase=current&ahead=<its length>`), or
+the combined swing of several cycles and when it turns next. Use the next turn only, as a window. When the cycles
+disagree, read the consensus instead of a composite.
 
 | Param | Type | Default | Meaning |
 |---|---|---|---|
@@ -555,7 +565,7 @@ with the scanner's settings, takes the cycles you name (or the first n by a rank
 | `top` | int | `0` | Instead: the first n cycles of the scan by `rankBy` (1–20) |
 | `rankBy` | string | `strength` | With `top`: `strength`, `stability`, `rank` (runs the dominant-peak finder), `amplitude`, `bartels` |
 | `ahead` | int | `100` | Bars to project past the last bar (0–500; the Cycle Scanner page projects 150) |
-| `phase` | string | `average` | The phase of each wave: `average` (the apps' default) or `current` |
+| `phase` | string | `average` | The phase of each wave: `average` (the apps' default) or `current` (the recent bars; the book projects with it) |
 | `skew` | number | `0` | Bends each wave (−0.99 to 0.99; 0 = the plain sine) |
 | `triangle` | bool | `false` | Triangle waves instead of sines (only with `skew=0`) |
 | `includeWaves` | bool | `false` | Add each cycle's own wave (at most 200,000 values in all) |

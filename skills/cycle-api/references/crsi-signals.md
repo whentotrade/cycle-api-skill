@@ -12,7 +12,7 @@ The API applies two rules when it computes CRSI for consensus:
 
 ## The Discrete CRSI Signal (−3 to +3)
 
-**Purpose:** Discretize CRSI momentum into 7 integer states based on position relative to Bollinger-style bands, direction, and recent band crossings. Produces a signal value from −3 (strongest bearish) to +3 (strongest bullish).
+**Purpose:** Discretize CRSI momentum into 7 integer states based on position relative to Bollinger-style bands, direction, and recent band crossings. Produces a value from −3 (oversold, back inside the lower band) to +3 (overbought, back inside the upper band). It enters the consensus score with a minus sign.
 
 ### Direction Calculation
 
