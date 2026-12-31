@@ -113,7 +113,8 @@ and per endpoint group your calls today and this month.
 Every successful answer outside `/api/me/*` names the call's value in tokens in the header
 `X-CyclesIQ-Tokens`: the rating of its route plus one token for every 1,000 data points it works on or
 part of them; ten stream updates are one token. `GET /api/me/limits` adds them up (`tokensToday`, `tokensMonth`,
-`tokensMonthByChannel`). The plan limits calls; the tokens are the value of the usage: Pay as you go is
+`tokensMonthByChannel`). Free and the trial limit the calls and their tokens (`limits`: `allowanceCalls` and
+`allowanceTokens`, each with what is used); the tokens are the value of the usage: Pay as you go is
 billed by the tokens of calls by API key and MCP, stream updates included (the app's own calls too, from 27 December 2026), at
 1.75 EUR per 1,000 tokens plus VAT where it applies, billed monthly through Stripe with Link as the merchant of
 record (the invoice comes from Link; payment method, invoices and cancellation in Stripe's customer portal from the
@@ -127,8 +128,8 @@ show it under `spending` (`limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `p
 
 | Plan | Who | Per minute | Per day | Allowance | Stored datasets | Live streams |
 |---|---|---|---|---|---|---|
-| 14-day trial | every new account, 14 days from sign-up or until its 2,500 calls or its 20,000 tokens of the app's own calls are used, whichever comes first (accounts that signed up before 30 December 2026 keep 30 days and 5,000 calls) | 60 | – | 2,500 calls in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
-| Free | after the trial | 20 | 200 | 500 a month | 3 | none |
+| 14-day trial | every new account, 14 days from sign-up or until its 2,500 calls, its 25,000 tokens by API key and MCP or its 20,000 tokens of the app's own calls are used, whichever comes first (accounts that signed up before 30 December 2026 keep 30 days and 5,000 calls, without the limit of 25,000 tokens) | 60 | – | 2,500 calls or 25,000 tokens in the trial (the app's calls apart: 20,000 tokens) | 50 | 3 |
+| Free | after the trial | 20 | 200 | 500 calls or 2,500 tokens a month, whichever is used up first | 3 | none |
 | FSC Basic | FSC members with a Standard membership, connected on the API page of the app | 60 | 500 | 22,200 tokens a month, one pool for the app, API keys and MCP | 10 | none |
 | FSC Pro | FSC members with an Analyst Pro or Masters Working Group membership, connected on the API page of the app | 60 | 2,000 | 78,000 tokens a month, one pool for the app, API keys and MCP | 50 | 3 |
 | Pay as you go | a Cycles IQ account; booked on the API page of the app (app.cyclesiq.com, Account > API) | 300 | 20,000 (safety cap) | none; billed per token, capped by your own spending limit (default 50 EUR a month) | 50 | 50 |

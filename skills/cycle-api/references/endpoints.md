@@ -382,7 +382,8 @@ Your own stored series, for use with `?datasetid=`.
 
 - **GET** `/api/me/limits` → `tier`, `plan` (14-day trial, or 30-day trial for an account from before 30 December 2026, Free, FSC Basic, FSC Pro, Pay as you go, Member, Scale),
   `limits` (`perMinute`, `perDay`, `usedToday`, `allowance`, `allowanceCalls`, `allowanceUsed`,
-  `allowanceResetsAt`, `pro`, `datasets`, `barsPerDataset`, `streams`, `uploads`, `counting`), and per
+  `allowanceResetsAt`, `pro`, `datasets`, `barsPerDataset`, `streams`, `uploads`, `counting`;
+  on Free and in the trial also `allowanceTokens` and `allowanceTokensUsed`), and per
   endpoint group `included` (false = not in your plan: streams, uploads), `reason`, and your calls
   `today` and this `month`. Totals: `totalToday`, `totalMonth`. `trial` says when a trial ends, its calls
   (`calls`, `used`, `callsUsedUp`) and the budget of the app's own calls (`tokens`, `tokensUsed`, `tokensUsedUp`).
@@ -393,8 +394,8 @@ Your own stored series, for use with `?datasetid=`.
   calls are billed at; 0 = not billed) with `appTokensFrom` (the first billed day). On Pay as you go and Member
   `spending`: `limitEur`, `limitTokens`, `usedTokens`, `usedEur`, `percent`, `notice` (from 80 %),
   `reached`, `resetsAt`, `text`; null on other plans (the spending limit, set on the API page of the app). Every
-  successful answer outside `/api/me/*` names its own tokens in the header `X-CyclesIQ-Tokens`. The
-  plan limits calls, not tokens.
+  successful answer outside `/api/me/*` names its own tokens in the header `X-CyclesIQ-Tokens`. Free
+  and the trial limit the calls and their tokens, whichever is used up first.
 - **GET** `/api/me/usage?days=31` (max 92) → `usedThisMonth`, `quotaMonthly`, `byGroup`,
   `byChannel`, and `days` (`day`, `calls`, `byGroup`).
 

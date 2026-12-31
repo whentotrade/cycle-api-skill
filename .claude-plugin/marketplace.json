@@ -9,7 +9,7 @@
       "displayName": "Cycles IQ Developer API Skill",
       "source": "./skills/cycle-api",
       "description": "For developers: write code against the Cycles IQ API (api.cyclesiq.com). The routes with their parameters, request bodies and answer fields, the API key, limits and errors, stored datasets, examples in curl, Python, JavaScript and C#, and how to read every result. To analyse a series in a chat, use the Cycles IQ plugin instead.",
-      "version": "1.0.22"
+      "version": "1.0.23"
     }
   ]
 }
